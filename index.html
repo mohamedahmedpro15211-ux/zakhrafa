@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>مولّد الزخرفة والبايو الذكي</title>
+  <script>
+    /* تطبيق الثيم بدري عشان ميبقاش فيه وميض */
+    try {
+      var t = localStorage.getItem("decor_theme");
+      if (!t && window.matchMedia && matchMedia("(prefers-color-scheme: light)").matches) t = "light";
+      document.documentElement.setAttribute("data-theme", t === "light" ? "light" : "dark");
+    } catch (e) { document.documentElement.setAttribute("data-theme", "dark"); }
+  </script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --field: #0f172a; --border: #334155; --row: #1e293b;
+      --text: #f8fafc; --sub: #cbd5e1; --muted: #94a3b8; --accent: #38bdf8;
+      --btn-primary: #0284c7; --btn-sec: #475569; --chip: #334155; --chip-text: #ffffff;
+      --shadow: 0 10px 25px rgba(0,0,0,0.35);
+    }
+    :root[data-theme="light"] {
+      --bg: #e8eef5; --card: #ffffff; --field: #f8fafc; --border: #cbd5e1; --row: #e2e8f0;
+      --text: #0f172a; --sub: #475569; --muted: #64748b; --accent: #0369a1;
+      --btn-primary: #0284c7; --btn-sec: #64748b; --chip: #e2e8f0; --chip-text: #0f172a;
+      --shadow: 0 10px 25px rgba(15,23,42,0.12);
+    }
+    * { box-sizing: border-box; font-family: Tahoma, Arial, "Segoe UI Symbol", "Noto Sans Symbols", "Noto Sans Symbols 2", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 18px; transition: background .2s, color .2s; }
+    .container { max-width: 520px; margin: 0 auto; background: var(--card); padding: 18px; border-radius: 16px; box-shadow: var(--shadow); }
+    .topbar { position: relative; }
+    h1 { font-size: 20px; margin: 0 0 6px; text-align: center; color: var(--accent); padding: 0 44px; }
+    p.sub { font-size: 13px; color: var(--sub); text-align: center; margin: 0 0 14px; }
+    .theme-btn { position: absolute; top: 0; left: 0; width: auto; margin: 0; padding: 6px 10px; font-size: 16px; background: var(--chip); color: var(--chip-text); border-radius: 10px; }
+    label.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    select, input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--field); color: var(--text); font-size: 16px; margin-bottom: 10px; }
+    select:focus, input:focus, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    button { width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 10px; transition: filter .15s, transform .05s; }
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--btn-primary); color: #fff; }
+    .btn-refresh { background: var(--btn-sec); color: #fff; }
+
+    .result-box, .fav-box { background: var(--field); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .toolbar { display: flex; justify-content: flex-start; gap: 6px; margin-bottom: 4px; }
+    .section-title { font-size: 13px; color: var(--accent); margin: 10px 0 6px; font-weight: bold; }
+    .section-title:first-child, .toolbar + .section-title { margin-top: 4px; }
+
+    .item { display: flex; flex-direction: column; gap: 6px; padding: 10px 4px; border-bottom: 1px solid var(--row); }
+    .item:last-child { border-bottom: none; }
+    .text-out { font-size: 16px; word-break: break-word; line-height: 1.6; unicode-bidi: isolate; }
+    .text-out.ltr { direction: ltr; text-align: right; }
+    .text-out.rtl { direction: rtl; text-align: right; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .chip { display: inline-flex; align-items: center; justify-content: center; width: auto; margin: 0; padding: 6px 12px; font-size: 12px; font-weight: bold; background: var(--chip); color: var(--chip-text); border: none; border-radius: 8px; cursor: pointer; text-decoration: none; }
+    .chip.wa { background: #16a34a; color: #fff; }
+    .chip.tg { background: #0ea5e9; color: #fff; }
+    .chip.danger { background: #dc2626; color: #fff; }
+    .chip.star { font-size: 14px; padding: 4px 10px; }
+
+    .fav-box summary { cursor: pointer; color: var(--accent); font-weight: bold; font-size: 14px; }
+    .fav-box[open] summary { margin-bottom: 8px; }
+    .note { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; min-height: 16px; }
+    .note.warn { color: #d97706; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <button id="btnTheme" class="theme-btn" type="button" aria-label="تبديل الوضع الفاتح/الغامق" title="تبديل الوضع">☀️</button>
+      <h1>✨ مولّد الزخرفة والبايو الذكي</h1>
+    </div>
+    <p class="sub">اكتب اسمك أو جملتك وجرّب التوليد والتنويع</p>
+
+    <label class="sr-only" for="userInput">النص المراد زخرفته</label>
+    <input id="userInput" type="text" dir="auto" maxlength="40" autocomplete="off"
+           placeholder="اكتب هنا... مثلاً: محمد وبس أو Mohamed" />
+
+    <label class="sr-only" for="styleMood">نوع الزخرفة</label>
+    <select id="styleMood">
+      <option value="mix">تشكيل متنوع (عربي + إنجليزي + إطارات + بايو)</option>
+      <option value="arabic">زخرفة عربية متنوعة</option>
+      <option value="english">خطوط إنجليزية مزخرفة</option>
+      <option value="frames">إطارات ورموز جاهزة</option>
+      <option value="bio">أفكار بايو وصياغات جاهزة</option>
+    </select>
+
+    <button id="btnGenerate" class="btn-primary" type="button">توليد الأشكال</button>
+    <button id="btnShuffle" class="btn-refresh" type="button">تنويع الأشكال</button>
+
+    <div id="results" class="result-box" style="display:none;" aria-live="polite"></div>
+
+    <details id="favBox" class="fav-box" style="display:none;">
+      <summary id="favSummary">⭐ المفضلة</summary>
+      <div id="favList"></div>
+    </details>
+
+    <div id="statusNote" class="note" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+    "use strict";
+
+    /* ================= الإعدادات ================= */
+    const CONFIG = {
+      AD_URL: "https://uplcm.com/4/12469552",
+      ADS_ENABLED: true,          // اقفلها false لو عايز توقف الإعلان
+      DEFAULT_TEXT: "محمد وبس",
+      STORAGE_KEY: "decor_state_v2",
+      FAV_KEY: "decor_favs_v1",
+      THEME_KEY: "decor_theme",
+      MAX_FAVS: 50
+    };
+
+    /* ================= تخزين آمن ================= */
+    const safeStore = {
+      get(area, key) { try { return window[area].getItem(key); } catch (e) { return null; } },
+      set(area, key, val) { try { window[area].setItem(key, val); } catch (e) { /* تجاهل */ } }
+    };
+
+    /* ================= خرائط الحروف الإنجليزية ================= */
+    const engMaps = {
+      boldScript: {
+        a:'𝓪',b:'𝓫',c:'𝓬',d:'𝓭',e:'𝓮',f:'𝓯',g:'𝓰',h:'𝓱',i:'𝓲',j:'𝓳',k:'𝓴',l:'𝓵',m:'𝓶',
+        n:'𝓷',o:'𝓸',p:'𝓹',q:'𝓺',r:'𝓻',s:'𝓼',t:'𝓽',u:'𝓾',v:'𝓿',w:'𝔀',x:'𝔁',y:'𝔂',z:'𝔃',
+        A:'𝓐',B:'𝓑',C:'𝓒',D:'𝓓',E:'𝓔',F:'𝓕',G:'𝓖',H:'𝓗',I:'𝓘',J:'𝓙',K:'𝓚',L:'𝓛',M:'𝓜',
+        N:'𝓝',O:'𝓞',P:'𝓟',Q:'𝓠',R:'𝓡',S:'𝓢',T:'𝓣',U:'𝓤',V:'𝓥',W:'𝓦',X:'𝓧',Y:'𝓨',Z:'𝓩'
+      },
+      doubleStruck: {
+        a:'𝕒',b:'𝕓',c:'𝕔',d:'𝕕',e:'𝕖',f:'𝕗',g:'𝕘',h:'𝕙',i:'𝕚',j:'𝕛',k:'𝕜',l:'𝕝',m:'𝕞',
+        n:'𝕟',o:'𝕠',p:'𝕡',q:'𝕢',r:'𝕣',s:'𝕤',t:'𝕥',u:'𝕦',v:'𝕧',w:'𝕨',x:'𝕩',y:'𝕪',z:'𝕫',
+        A:'𝔸',B:'𝔹',C:'ℂ',D:'𝔻',E:'𝔼',F:'𝔽',G:'𝔾',H:'ℍ',I:'𝕀',J:'𝕁',K:'𝕂',L:'𝕃',M:'𝕄',
+        N:'ℕ',O:'𝕆',P:'ℙ',Q:'ℚ',R:'ℝ',S:'𝕊',T:'𝕋',U:'𝕌',V:'𝕍',W:'𝕎',X:'𝕏',Y:'𝕐',Z:'ℤ'
+      },
+      fraktur: {
+        a:'𝔞',b:'𝔟',c:'𝔠',d:'𝔡',e:'𝔢',f:'𝔣',g:'𝔤',h:'𝔥',i:'𝔦',j:'𝔧',k:'𝔨',l:'𝔩',m:'𝔪',
+        n:'𝔫',o:'𝔬',p:'𝔭',q:'𝔮',r:'𝔯',s:'𝔰',t:'𝔱',u:'𝔲',v:'𝔳',w:'𝔴',x:'𝔵',y:'𝔶',z:'𝔷',
+        A:'𝔄',B:'𝔅',C:'ℭ',D:'𝔇',E:'𝔈',F:'𝔉',G:'𝔊',H:'ℌ',I:'ℑ',J:'𝔍',K:'𝔎',L:'𝔏',M:'𝔐',
+        N:'𝔑',O:'𝔒',P:'𝔓',Q:'𝔔',R:'ℜ',S:'𝔖',T:'𝔗',U:'𝔘',V:'𝔙',W:'𝔚',X:'𝔛',Y:'𝔜',Z:'ℨ'
+      },
+      monospace: {
+        a:'𝚊',b:'𝚋',c:'𝚌',d:'𝚍',e:'𝚎',f:'𝚏',g:'𝚐',h:'𝚑',i:'𝚒',j:'𝚓',k:'𝚔',l:'𝚕',m:'𝚖',
+        n:'𝚗',o:'𝚘',p:'𝚙',q:'𝚚',r:'𝚛',s:'𝚜',t:'𝚝',u:'𝚞',v:'𝚟',w:'𝚠',x:'𝚡',y:'𝚢',z:'𝚣',
+        A:'𝙰',B:'𝙱',C:'𝙲',D:'𝙳',E:'𝙴',F:'𝙵',G:'𝙶',H:'𝙷',I:'𝙸',J:'𝙹',K:'𝙺',L:'𝙻',M:'𝙼',
+        N:'𝙽',O:'𝙾',P:'𝙿',Q:'𝚀',R:'𝚁',S:'𝚂',T:'𝚃',U:'𝚄',V:'𝚅',W:'𝚆',X:'𝚇',Y:'𝚈',Z:'𝚉'
+      }
+    };
+
+    // خرائط بتتولّد بالكود (تفادي أخطاء الكتابة اليدوية) + دعم الأرقام
+    function rangeMap(upperStart, lowerStart, digitStart) {
+      const m = {};
+      for (let i = 0; i < 26; i++) {
+        m[String.fromCharCode(65 + i)] = String.fromCodePoint(upperStart + i);
+        m[String.fromCharCode(97 + i)] = String.fromCodePoint(lowerStart + i);
+      }
+      if (digitStart) addDigits(m, digitStart);
+      return m;
+    }
+    function addDigits(map, zeroCodePoint) {
+      for (let d = 0; d < 10; d++) map[String(d)] = String.fromCodePoint(zeroCodePoint + d);
+    }
+
+    engMaps.bold       = rangeMap(0x1D400, 0x1D41A, 0x1D7CE);
+    engMaps.boldItalic = rangeMap(0x1D468, 0x1D482);
+    engMaps.sansBold   = rangeMap(0x1D5D4, 0x1D5EE, 0x1D7EC);
+    engMaps.circled    = rangeMap(0x24B6, 0x24D0);
+    engMaps.fullwidth  = rangeMap(0xFF21, 0xFF41, 0xFF10);
+
+    addDigits(engMaps.doubleStruck, 0x1D7D8);
+    addDigits(engMaps.monospace, 0x1D7F6);
+    for (let d = 1; d <= 9; d++) engMaps.circled[String(d)] = String.fromCodePoint(0x2460 + d - 1);
+    engMaps.circled["0"] = "\u24EA";
+
+    engMaps.smallCaps = {};
+    [..."ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ"].forEach((c, i) => {
+      engMaps.smallCaps[String.fromCharCode(97 + i)] = c;
+      engMaps.smallCaps[String.fromCharCode(65 + i)] = c;
+    });
+
+    function mapEnglish(text, mapObj) {
+      return [...text].map(ch => Object.prototype.hasOwnProperty.call(mapObj, ch) ? mapObj[ch] : ch).join("");
+    }
+
+    /* ================= الزخرفة العربية ================= */
+    const HARAKAT = ["\u064E", "\u064F", "\u0650", "\u0651", "\u0652"]; // فتحة ضمة كسرة شدة سكون
+    const TATWEEL = "\u0640";
+    const NON_CONNECTING = new Set([..."اأإآدذرزوؤةء"]);
+
+    const isArLetter = c => !!c && /[\u0621-\u064A]/.test(c);
+    const isArMark   = c => !!c && /[\u064B-\u065F\u0670]/.test(c);
+    const hasArabicText = s => /[\u0600-\u06FF]/.test(s);
+
+    function decorateArabic(text) {
+      const chars = [...text];
+      let out = "";
+      chars.forEach((ch, i) => {
+        out += ch;
+        const next = chars[i + 1];
+        if (!isArLetter(ch) || !isArLetter(next)) return;
+        if (Math.random() < 0.5) {
+          const atWordStart = i === 0 || !isArLetter(chars[i - 1]);
+          const pool = atWordStart ? HARAKAT.slice(0, 4) : HARAKAT;
+          out += pool[Math.floor(Math.random() * pool.length)];
+        }
+      });
+      return out;
+    }
+
+    function stretchArabic(text) {
+      const chars = [...text];
+      let out = "";
+      chars.forEach((ch, i) => {
+        out += ch;
+        const next = chars[i + 1];
+        if (isArLetter(ch) && !NON_CONNECTING.has(ch) && isArLetter(next)) out += TATWEEL;
+      });
+      return out;
+    }
+
+    /* ================= أدوات ================= */
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+    const uniqueShuffled = arr => shuffle([...new Set(arr)]);
+
+    function buildArabicVariants(text) {
+      const t1 = decorateArabic(text);
+      const t2 = decorateArabic(text);
+      const st = stretchArabic(text);
+      return uniqueShuffled([
+        `༺ ${t1} ༻`,
+        `✦ ${t2} ✦`,
+        `『 ${text} 』`,
+        `•°¯\`••(${t1})••´¯°•`,
+        `𖤍 ${t2} 𖤍`,
+        `『${t1}』ツ`,
+        `★彡[ ${text} ]彡★`,
+        `⚡ ${t2} ⚡`,
+        `꧁ ${st} ꧂`,
+        st
+      ]);
+    }
+
+    function buildEnglishVariants(text) {
+      return uniqueShuffled([
+        mapEnglish(text, engMaps.boldScript),
+        mapEnglish(text, engMaps.doubleStruck),
+        mapEnglish(text, engMaps.fraktur),
+        mapEnglish(text, engMaps.monospace),
+        mapEnglish(text, engMaps.bold),
+        mapEnglish(text, engMaps.boldItalic),
+        mapEnglish(text, engMaps.sansBold),
+        mapEnglish(text, engMaps.circled),
+        mapEnglish(text, engMaps.smallCaps),
+        mapEnglish(text, engMaps.fullwidth),
+        `✦ ${mapEnglish(text, engMaps.boldScript)} ✦`,
+        `༺ ${mapEnglish(text, engMaps.doubleStruck)} ༻`
+      ]);
+    }
+
+    // إطارات ورموز: بتشتغل على أي نص (عربي أو إنجليزي)
+    const FRAMES = [
+      t => `꧁༒☬ ${t} ☬༒꧂`,
+      t => `⋆⭒˚｡⋆ ${t} ⋆｡˚⭒⋆`,
+      t => `┈┈•✦ ${t} ✦•┈┈`,
+      t => `▀▄▀▄ ${t} ▄▀▄▀`,
+      t => `░▒▓ ${t} ▓▒░`,
+      t => `❝ ${t} ❞`,
+      t => `【 ${t} 】`,
+      t => `《 ${t} 》`,
+      t => `☆彡 ${t} 彡☆`,
+      t => `❖ ${t} ❖`,
+      t => `♛ ${t} ♛`,
+      t => `🦋 ${t} 🦋`,
+      t => `🖤 ${t} 🖤`,
+      t => `✧･ﾟ: *✧･ﾟ:* ${t} *:･ﾟ✧*:･ﾟ✧`
+    ];
+
+    function buildFrameVariants(text) {
+      const ar = hasArabicText(text);
+      const pool = ar ? [decorateArabic(text), stretchArabic(text), text] : [text];
+      return uniqueShuffled(FRAMES.map((f, i) => f(pool[i % pool.length])));
+    }
+
+    function buildBioVariants(text) {
+      return uniqueShuffled([
+        `${text} — بصمة مختلفة في كل تفصيلة ✨`,
+        `📍 ${text} | خطوة ورا خطوة نحو الأفضل`,
+        `⚡ ${text} • لا نكتفي بالبدايات العادية`,
+        `${text} 🖤 هدوء، وضوح، وحضور`,
+        `✦ ${text} — فكرة بسيطة بتأثير كبير`,
+        `🎯 ${text} | كل يوم نسخة أقوى`
+      ]);
+    }
+
+    /* ================= عناصر الصفحة ================= */
+    const els = {
+      input:   document.getElementById("userInput"),
+      mood:    document.getElementById("styleMood"),
+      box:     document.getElementById("results"),
+      status:  document.getElementById("statusNote"),
+      btnGen:  document.getElementById("btnGenerate"),
+      btnShuf: document.getElementById("btnShuffle"),
+      btnTheme: document.getElementById("btnTheme"),
+      favBox:  document.getElementById("favBox"),
+      favSummary: document.getElementById("favSummary"),
+      favList: document.getElementById("favList")
+    };
+
+    function setStatus(msg, warn) {
+      els.status.textContent = msg || "";
+      els.status.classList.toggle("warn", !!warn);
+    }
+
+    /* ================= الثيم ================= */
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      els.btnTheme.textContent = theme === "light" ? "🌙" : "☀️";
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", theme === "light" ? "#e8eef5" : "#0f172a");
+    }
+    function toggleTheme() {
+      const next = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
+      applyTheme(next);
+      safeStore.set("localStorage", CONFIG.THEME_KEY, next);
+    }
+
+    /* ================= المفضلة ================= */
+    let favs = []; // [{ t: النص, d: "ltr" | "rtl" }]
+
+    function loadFavs() {
+      try {
+        const a = JSON.parse(safeStore.get("localStorage", CONFIG.FAV_KEY) || "[]");
+        favs = Array.isArray(a)
+          ? a.filter(f => f && typeof f.t === "string")
+             .map(f => ({ t: f.t.slice(0, 300), d: f.d === "rtl" ? "rtl" : "ltr" }))
+             .slice(0, CONFIG.MAX_FAVS)
+          : [];
+      } catch (e) { favs = []; }
+    }
+    const saveFavs = () => safeStore.set("localStorage", CONFIG.FAV_KEY, JSON.stringify(favs));
+    const isFav = t => favs.some(f => f.t === t);
+
+    function toggleFav(text, dir) {
+      const i = favs.findIndex(f => f.t === text);
+      if (i >= 0) {
+        favs.splice(i, 1);
+      } else {
+        if (favs.length >= CONFIG.MAX_FAVS) {
+          setStatus(`وصلت للحد الأقصى (${CONFIG.MAX_FAVS}) في المفضلة، احذف شوية الأول.`, true);
+          return;
+        }
+        favs.unshift({ t: text, d: dir });
+        setStatus("اتضاف للمفضلة ⭐");
+      }
+      saveFavs();
+      refreshStars();
+      renderFavs();
+    }
+
+    function refreshStars() {
+      els.box.querySelectorAll(".star").forEach(b => {
+        const on = isFav(b.dataset.text);
+        b.textContent = on ? "⭐" : "☆";
+        b.title = on ? "شيل من المفضلة" : "ضيف للمفضلة";
+        b.setAttribute("aria-label", b.title);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }
+
+    /* ================= بناء الأزرار ================= */
+    function chip(label, extraClass) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip" + (extraClass ? " " + extraClass : "");
+      b.textContent = label;
+      return b;
+    }
+
+    function shareLink(label, cls, href) {
+      const a = document.createElement("a");
+      a.className = "chip " + cls;
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = label;
+      return a;
+    }
+
+    function makeActions(text, dir, opts) {
+      const bar = document.createElement("div");
+      bar.className = "actions";
+
+      const copy = chip("نسخ");
+      copy.addEventListener("click", () => copyText(text, copy));
+      bar.appendChild(copy);
+
+      if (opts.star) {
+        const s = chip("☆", "star");
+        s.dataset.text = text;
+        s.addEventListener("click", () => toggleFav(text, dir));
+        bar.appendChild(s);
+      }
+      if (opts.remove) {
+        const r = chip("حذف", "danger");
+        r.addEventListener("click", () => toggleFav(text, dir));
+        bar.appendChild(r);
+      }
+
+      const enc = encodeURIComponent(text);
+      bar.appendChild(shareLink("واتساب", "wa", `https://wa.me/?text=${enc}`));
+      bar.appendChild(shareLink("تليجرام", "tg", `https://t.me/share/url?url=&text=${enc}`));
+      return bar;
+    }
+
+    /* ================= عرض النتائج ================= */
+    // sections: [{ title, dir: "ltr"|"rtl", items: [string] }]
+    function renderSections(sections) {
+      els.box.textContent = "";
+      if (!sections.length) { els.box.style.display = "none"; return; }
+
+      const all = sections.flatMap(s => s.items);
+      const tb = document.createElement("div");
+      tb.className = "toolbar";
+      const copyAll = chip("📋 نسخ الكل");
+      copyAll.addEventListener("click", () => copyText(all.join("\n"), copyAll));
+      tb.appendChild(copyAll);
+      els.box.appendChild(tb);
+
+      sections.forEach(sec => {
+        const title = document.createElement("div");
+        title.className = "section-title";
+        title.textContent = sec.title;
+        els.box.appendChild(title);
+
+        sec.items.forEach(text => {
+          const row = document.createElement("div");
+          row.className = "item";
+
+          const span = document.createElement("span");
+          span.className = "text-out " + (sec.dir === "rtl" ? "rtl" : "ltr");
+          span.textContent = text;
+
+          row.append(span, makeActions(text, sec.dir, { star: true }));
+          els.box.appendChild(row);
+        });
+      });
+
+      els.box.style.display = "block";
+      refreshStars();
+    }
+
+    function renderFavs() {
+      els.favList.textContent = "";
+      els.favSummary.textContent = `⭐ المفضلة (${favs.length})`;
+      if (!favs.length) {
+        els.favBox.open = false;
+        els.favBox.style.display = "none";
+        return;
+      }
+      els.favBox.style.display = "block";
+
+      const tools = document.createElement("div");
+      tools.className = "toolbar";
+
+      const copyAll = chip("📋 نسخ الكل");
+      copyAll.addEventListener("click", () => copyText(favs.map(f => f.t).join("\n"), copyAll));
+
+      const clear = chip("مسح الكل", "danger");
+      clear.addEventListener("click", () => {
+        if (!clear.dataset.armed) {
+          clear.dataset.armed = "1";
+          clear.textContent = "اضغط تاني للتأكيد";
+          clearTimeout(clear._t);
+          clear._t = setTimeout(() => { delete clear.dataset.armed; clear.textContent = "مسح الكل"; }, 3000);
+          return;
+        }
+        favs = [];
+        saveFavs();
+        refreshStars();
+        renderFavs();
+      });
+      tools.append(copyAll, clear);
+      els.favList.appendChild(tools);
+
+      favs.forEach(f => {
+        const row = document.createElement("div");
+        row.className = "item";
+        const span = document.createElement("span");
+        span.className = "text-out " + f.d;
+        span.textContent = f.t;
+        row.append(span, makeActions(f.t, f.d, { remove: true }));
+        els.favList.appendChild(row);
+      });
+    }
+
+    /* ================= التوليد ================= */
+    function generateSmart() {
+      let raw = els.input.value.trim();
+      if (!raw) {
+        raw = CONFIG.DEFAULT_TEXT;
+        els.input.value = raw;
+      }
+      const mood = els.mood.value;
+      const hasLatin = /[A-Za-z0-9]/.test(raw);
+      const hasArabic = hasArabicText(raw);
+
+      const sections = [];
+      let warning = "";
+
+      const addArabic  = n => sections.push({ title: "زخرفة عربية متنوعة", dir: "ltr", items: buildArabicVariants(raw).slice(0, n) });
+      const addEnglish = n => sections.push({ title: "خطوط إنجليزية مزخرفة", dir: "ltr", items: buildEnglishVariants(raw).slice(0, n) });
+      const addFrames  = n => sections.push({ title: "إطارات ورموز", dir: "ltr", items: buildFrameVariants(raw).slice(0, n) });
+      const addBio     = (n, title) => sections.push({ title: title || "صياغات بايو", dir: "rtl", items: buildBioVariants(raw).slice(0, n) });
+
+      if (mood === "mix") {
+        addArabic(2);
+        if (hasLatin) addEnglish(2);
+        else warning = "الخطوط الإنجليزية محتاجة حروف أو أرقام إنجليزي في النص.";
+        addFrames(2);
+        addBio(2);
+      } else if (mood === "arabic") {
+        addArabic(6);
+        if (!hasArabic) warning = "التشكيل والتطويل بيشتغلوا على الحروف العربية بس.";
+      } else if (mood === "english") {
+        if (hasLatin) addEnglish(6);
+        else warning = "اكتب حروف أو أرقام إنجليزي عشان تتحول لخطوط مزخرفة.";
+      } else if (mood === "frames") {
+        addFrames(6);
+      } else if (mood === "bio") {
+        addBio(5, "أفكار بايو وصياغات جاهزة");
+      }
+
+      renderSections(sections);
+      setStatus(warning || (sections.length ? "تم التوليد ✓ اضغط نسخ أو ⭐ جنب الشكل اللي عجبك" : ""), !!warning);
+
+      safeStore.set("localStorage", CONFIG.STORAGE_KEY, JSON.stringify({ input: raw, mood, sections }));
+    }
+
+    function restoreState() {
+      loadFavs();
+      renderFavs();
+
+      const rawState = safeStore.get("localStorage", CONFIG.STORAGE_KEY);
+      if (!rawState) return;
+      try {
+        const st = JSON.parse(rawState);
+        if (typeof st.input === "string") els.input.value = st.input.slice(0, 40);
+        if (typeof st.mood === "string" && [...els.mood.options].some(o => o.value === st.mood)) els.mood.value = st.mood;
+        if (Array.isArray(st.sections)) {
+          const clean = st.sections
+            .filter(s => s && typeof s.title === "string" && Array.isArray(s.items))
+            .map(s => ({
+              title: s.title,
+              dir: s.dir === "rtl" ? "rtl" : "ltr",
+              items: s.items.filter(i => typeof i === "string")
+            }));
+          renderSections(clean);
+        }
+      } catch (e) {
+        safeStore.set("localStorage", CONFIG.STORAGE_KEY, "");
+      }
+    }
+
+    /* ================= النسخ ================= */
+    function legacyCopy(text) {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function flashButton(btn, msg) {
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      btn.textContent = msg;
+      clearTimeout(btn._timer);
+      btn._timer = setTimeout(() => { btn.textContent = btn.dataset.label; }, 1200);
+    }
+
+    async function copyText(text, btn) {
+      let ok = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          ok = true;
+        }
+      } catch (e) { /* هنجرب الطريقة القديمة */ }
+      if (!ok) ok = legacyCopy(text);
+      flashButton(btn, ok ? "تم النسخ ✓" : "تعذّر النسخ");
+    }
+
+    /* ================= الإعلان ================= */
+    function sanitizeAdUrl(url) {
+      if (!url) return "";
+      if (url.startsWith("intent://")) {
+        return url.replace(/^intent:\/\//, "https://").split("#Intent")[0];
+      }
+      return url;
+    }
+
+    function triggerAd() {
+      if (!CONFIG.ADS_ENABLED) return;
+      const cleanUrl = sanitizeAdUrl(CONFIG.AD_URL);
+      if (!/^https:\/\//i.test(cleanUrl)) return;
+      try {
+        window.open(cleanUrl, "_blank", "noopener,noreferrer");
+      } catch (e) {
+        // المتصفح الداخلي ممكن يمنع فتح التبويب
+      }
+    }
+
+    function shouldShowAdForClick(n) {
+      return n === 1 || n === 2 || (n >= 4 && n % 4 === 0);
+    }
+
+    function handleClick() {
+      try {
+        generateSmart();
+      } catch (e) {
+        console.error(e);
+        setStatus("حصل خطأ غير متوقع، جرّب تاني.", true);
+      }
+
+      const clickNum = (parseInt(safeStore.get("sessionStorage", "decor_click_num"), 10) || 0) + 1;
+      safeStore.set("sessionStorage", "decor_click_num", String(clickNum));
+      if (shouldShowAdForClick(clickNum)) triggerAd();
+    }
+
+    /* ================= ربط الأحداث ================= */
+    els.btnGen.addEventListener("click", handleClick);
+    els.btnShuf.addEventListener("click", handleClick);
+    els.btnTheme.addEventListener("click", toggleTheme);
+    els.input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); handleClick(); }
+    });
+
+    applyTheme(document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark");
+    window.addEventListener("DOMContentLoaded", restoreState);
+    if (document.readyState !== "loading") restoreState();
+  </script>
+</body>
+</html>
